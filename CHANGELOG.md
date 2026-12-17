@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.7 — bounded streaming Atom search
+
+- Stream Atom search responses, discard entry content and summary before DOM parsing and cache only validated metadata. Keep a 16 MiB metadata cap and separate 128 MiB transport and gzip expansion caps. Preserve on-demand thread loading.
+- Report oversized search responses separately from oversized threads. Preserve pagination and the existing verification flow.
+
 ## v0.1.6 — byte-oriented parser and on-demand thread loading
 
 - Scan mbox envelope and MIME boundaries in Uint8Array views, decode headers and supported bodies only, and preserve byte offsets, mboxrd escaping and transfer encodings.

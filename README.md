@@ -6,7 +6,7 @@
 
 A dependency-free Chromium Manifest V3 extension that turns [lore.kernel.org](https://lore.kernel.org/) search results into a patch-series-oriented review interface. Browse patches, their threaded replies, and the revision history of a single series without navigating individual search hits one at a time.
 
-**Current version: 0.1.6 · Unpacked extension · Experimental**
+**Current version: 0.1.7 · Unpacked extension · Experimental**
 
 ![Series view in the muted slate theme (offline demonstration)](docs/overview.png)
 
@@ -63,7 +63,7 @@ Discovery is bounded (up to eight queries, three pages per query, and 32 attempt
 
 The extension requests public data from `lore.kernel.org` only; it has no telemetry, remote code, or external backend. It uses normal site credentials. Theme preference is stored locally, and response caching uses memory and IndexedDB on the Lore origin. Clearing Lore site data removes persistent cache and local preferences.
 
-Search responses are limited to 16 MiB and 30 seconds; thread responses to 128 MiB before and after gzip decoding and 120 seconds. Responses larger than 8 MiB are not cached, and the in-memory response cache is limited to 32 MiB. The parser buffers full mbox responses, so actual memory consumption can exceed the response size.
+Search Atom is streamed: transport and gzip expansion are each limited to 128 MiB, retained metadata XML to 16 MiB, and search time to 30 seconds. Entry content and summary are discarded before DOM parsing and caching; this does not reduce the bytes sent by Lore. thread responses to 128 MiB before and after gzip decoding and 120 seconds. Responses larger than 8 MiB are not cached, and the in-memory response cache is limited to 32 MiB. The parser buffers full mbox responses, so actual memory consumption can exceed the response size.
 
 ## Development and tests
 

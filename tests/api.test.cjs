@@ -9,7 +9,21 @@ test('thread >16 MiB: parse all messages, no cache for large plain/gzip bodies',
  let calls=0;globalThis.fetch=async()=>{calls++;return new Response(calls===1?mbox:gzipSync(mbox))};
  for(let i=0;i<2;i++){let result=await A.thread(hit);assert.equal(result.length,18);assert.equal(result[0].id,id);assert.ok(result[17].body.length>=MiB)}assert.equal(calls,2);
 });
-test('search retains 16 MiB cap',async()=>{globalThis.fetch=async()=>new Response(mbox);await assert.rejects(A.search('all','test'),/Search response exceeds 16 MiB/)});
+const feedStart='<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>MGLRU &amp; MM</title><link href="https://lore.kernel.org/all/large@example.org/"/>';
+const feedEnd='</entry><link rel="next" href="?o=50"/></feed>';
+const metadata=feedStart+feedEnd;
+const largeAtom=feedStart+'<content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">'+('a'.repeat(18*MiB))+'<![CDATA[</content><entry>]]><!-- </content> --><span title="a>b">x</span></div></content><summary>ignored</summary>'+feedEnd;
+test('large Atom plain and gzip: keep metadata, skip body, preserve pagination',async()=>{
+ const C=globalThis.LoreCore,original=C.atom;let calls=0;C.atom=xml=>{assert.equal(xml,metadata);return {hits:[{id}],entryCount:1,next:'?o=50'}};
+ try{for(const body of [Buffer.from(largeAtom),gzipSync(largeAtom)]){globalThis.fetch=async()=>{calls++;let i=0;return new Response(new ReadableStream({pull(c){if(i>=body.length)c.close();else{let end=Math.min(i+4093,body.length);c.enqueue(body.subarray(i,end));i=end}}}))};let result=await A.search('all','large Atom',0,{fresh:true});assert.equal(result.next,'?o=50')}assert.equal(calls,2)}finally{C.atom=original}
+});
+test('Atom scanner handles split markup, UTF-8, prefixed elements and self-closing content',async()=>{
+ const C=globalThis.LoreCore,original=C.atom;let input='<a:feed xmlns:a="http://www.w3.org/2005/Atom"><a:entry><a:title>中文 MGLRU</a:title><a:content src="x"/><a:summary><![CDATA[skip]]></a:summary><a:link href="https://lore.kernel.org/all/large@example.org/"/></a:entry></a:feed>',expected=input.replace('<a:content src="x"/><a:summary><![CDATA[skip]]></a:summary>','');C.atom=xml=>{assert.equal(xml,expected);return {hits:[],entryCount:1}};
+ try{let body=Buffer.from(input),i=0;globalThis.fetch=async()=>new Response(new ReadableStream({pull(c){if(i>=body.length)c.close();else c.enqueue(body.subarray(i,++i))}}));await A.search('all','split Atom',0,{fresh:true})}finally{C.atom=original}
+});
+test('Atom metadata retains a 16 MiB cap',async()=>{globalThis.fetch=async()=>new Response(feedStart+'<title>'+('a'.repeat(17*MiB))+'</title>'+feedEnd);await assert.rejects(A.search('all','metadata cap',0,{fresh:true}),/Atom metadata exceeds 16 MiB.*Narrow the search/)});
+test('Atom wire and gzip expansion retain a 128 MiB cap',async()=>{let calls=0;globalThis.fetch=async()=>{calls++;let i=0,chunk=new Uint8Array(MiB).fill(97);return new Response(new ReadableStream({pull(c){if(i++===0)c.enqueue(Buffer.from(feedStart+'<content>'));else c.enqueue(chunk)}}))};await assert.rejects(A.search('all','wire cap',0,{fresh:true}),/Search response exceeds 128 MiB/);assert.equal(calls,1);let data=gzipSync(feedStart+'<content>'+'a'.repeat(129*MiB)+'</content>'+feedEnd);globalThis.fetch=async()=>new Response(data);await assert.rejects(A.search('all','gzip cap',0,{fresh:true}),/Decompressed search response exceeds 128 MiB/)});
+test('Atom truncated discarded body is rejected',async()=>{globalThis.fetch=async()=>new Response(feedStart+'<content><div>incomplete');await assert.rejects(A.search('all','truncated Atom',0,{fresh:true}),/valid Atom feed/)});
 test('thread raw cap, cancellation and no cross-list retry',async()=>{let calls=0,cancelled=false;globalThis.fetch=async()=>{calls++;let chunk=new Uint8Array(MiB);return new Response(new ReadableStream({pull(c){c.enqueue(chunk)},cancel(){cancelled=true}}))};await assert.rejects(A.thread(hit,{fresh:true}),/Thread download exceeds 128 MiB/);assert.equal(calls,1);assert.ok(cancelled)});
 test('thread gzip expansion cap',async()=>{let calls=0;let data=gzipSync(Buffer.alloc(129*MiB));globalThis.fetch=async()=>{calls++;return new Response(data)};await assert.rejects(A.thread(hit,{fresh:true}),/Decompressed thread exceeds 128 MiB/);assert.equal(calls,1)});
 
