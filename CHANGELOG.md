@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.6 — byte-oriented parser and on-demand thread loading
+
+- Scan mbox envelope and MIME boundaries in Uint8Array views, decode headers and supported bodies only, and preserve byte offsets, mboxrd escaping and transfer encodings.
+- Initial search and pagination fetch only Atom metadata. Select an unloaded hit to fetch its thread; explicit revision discovery, missing-patch search and refresh can still fetch threads. Provisional send-batch grouping is not verified revision history.
+- No change to the history parser or main-thread execution model; parsing is still buffered. Browser integration is fixture-based, not live Lore.
+
+
 ## v0.1.1 — renamed series and history clues
 
 - `Find revisions` searches Change-Id, explicit history links, bounded author + title terms and up to two long patch titles, then exact series subjects. Limits: ±730 days for broadened queries, eight queries, three pages each, 32 attempted thread downloads per operation; not a complete archive traversal.

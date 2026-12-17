@@ -3,12 +3,14 @@
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
 > **本專案由 AI 製作。** 本擴充功能由 ChatGPT（OpenAI）依專案維護者的指示設計及實作，並由維護者提供實機測試與回饋。AI 產生的程式碼與測試可能存在錯誤，使用前應自行檢查。
->
-> **發布狀態：** 目前已發布文件，v0.1.5 原始程式碼尚待匯入。下列安裝說明適用於完整封裝，而非目前僅有文件的儲存庫。
 
 適用於 Chromium 的 Manifest V3 擴充功能，將 [lore.kernel.org](https://lore.kernel.org/) 的搜尋結果整合為以 Patch series 為單位的審查介面。使用者不必逐封開啟搜尋結果，即可集中閱讀 Patch、巢狀回覆及同一系列的版本演進。
 
-**目前版本：0.1.5 · 未封裝擴充功能 · 實驗性版本**
+**目前版本：0.1.6 · 未封裝擴充功能 · 實驗性版本**
+
+![低彩度藍灰主題的 Series View（離線展示）](docs/overview.png)
+
+*截圖為 v0.1.4 使用合成測試資料的主題預覽；v0.1.5 將此主題設為預設。*
 
 ## 功能
 
@@ -19,6 +21,8 @@
 - Unified Diff、C 語言詞彙層級的語法上色、Review Trailer、巢狀郵件引用與部分 Markdown-like 語法。
 - 依正規化 Patch 標題比較版本，開啟原始郵件、下載討論串 mbox 或複製 b4 指令。
 - 預設低彩度藍灰深色主題，可切換淺色主題，並支援本機快取與瀏覽器原生驗證復原流程。
+
+- 使用位元組導向的 mbox/MIME 解析器，並依需求載入完整討論串。
 
 ## 安裝方式
 
@@ -31,7 +35,7 @@
 
 ## 使用方式
 
-搜尋頁面預設開啟 Series View；在個別郵件或討論串頁面，則可點選 **Open Series View**。選取 Series 後，點選 **Find revisions** 搜尋歷史版本，並使用時間軸切換。可使用 **Load next threads** 或 **Next search page** 載入更多結果，使用 **Find missing patches** 嘗試補齊缺漏，或以 **Original lore ×** 返回原始介面。
+搜尋頁面預設開啟 Series View；在個別郵件或討論串頁面，則可點選 **Open Series View**。搜尋與 **Next search page** 僅載入 Atom 中繼資料。點選搜尋結果後才下載完整討論串並重建 Series；尚未載入的寄送批次僅暫時分組，其餘郵件可個別選取。點選 **Find revisions** 後才主動下載候選版本的討論串，並使用時間軸切換。可使用 **Find missing patches** 嘗試補齊缺漏，或以 **Original lore ×** 返回原始介面。
 
 **Mail hits** 保留個別郵件搜尋結果；**Patches**、**Discussion** 與 **Overview** 提供不同閱讀方式。**Compare revisions** 依標題配對並比較郵件內容，並非 Git range-diff。Review Trailer 取自郵件，未經獨立驗證。
 

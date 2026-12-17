@@ -3,12 +3,14 @@
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
 > **AI-generated project.** This extension was designed and implemented using ChatGPT (OpenAI), under the project maintainer's direction, with human feedback and testing. AI-generated code and tests may contain errors; review them before relying on them.
->
-> **Publication status:** Documentation is available; the v0.1.5 source import is pending. The installation instructions below describe the full package, not the current documentation-only repository.
 
 A dependency-free Chromium Manifest V3 extension that turns [lore.kernel.org](https://lore.kernel.org/) search results into a patch-series-oriented review interface. Browse patches, their threaded replies, and the revision history of a single series without navigating individual search hits one at a time.
 
-**Current version: 0.1.5 · Unpacked extension · Experimental**
+**Current version: 0.1.6 · Unpacked extension · Experimental**
+
+![Series view in the muted slate theme (offline demonstration)](docs/overview.png)
+
+*Screenshot: v0.1.4 theme preview with synthetic test data; v0.1.5 makes this theme the default.*
 
 ## Features
 
@@ -19,6 +21,8 @@ A dependency-free Chromium Manifest V3 extension that turns [lore.kernel.org](ht
 - Read unified diffs with C-family lexical highlighting, review trailers, nested email quotes and limited Markdown-like formatting.
 - Compare versions by normalized patch subject; open the original mail, download thread mbox or copy a b4 command.
 - Muted slate dark theme by default, optional light theme, local caching and a native-browser verification recovery workflow.
+
+- Byte-oriented mbox/MIME parsing; full thread bodies are loaded on demand.
 
 ## Installation
 
@@ -31,7 +35,7 @@ No build step, Node.js, Python, or native helper is required for installation. T
 
 ## Usage
 
-The series view opens automatically on search pages. On individual message or thread pages, choose **Open Series View**. Select a series, click **Find revisions**, then select a revision from the timeline. Use **Load next threads** or **Next search page** to retrieve more results, **Find missing patches** to try to complete a revision, and **Original lore ×** to return to the native interface.
+The series view opens automatically on search pages. On individual message or thread pages, choose **Open Series View**. Search and **Next search page** retrieve Atom metadata only. Click a result to download its full thread and reconstruct the series; unloaded send batches are provisional and other messages remain individually selectable. Click **Find revisions** to explicitly retrieve candidate threads and select a revision from the timeline. Use **Find missing patches** to try to complete a revision, and **Original lore ×** to return to the native interface.
 
 The **Mail hits** view retains original search hits. **Patches**, **Discussion**, and **Overview** offer different ways to read the loaded messages. **Compare revisions** is a subject-matched message comparison, not Git range-diff. Review trailers are reported from mail, not independently verified.
 
