@@ -72,3 +72,15 @@ test('public-inbox search Atom, bare </feed> page past the end, and 404 no-resul
  assert.deepEqual(await A.search('all','nothing',0,{fresh:true}),{hits:[],next:null,entryCount:0});
  globalThis.fetch=async()=>new Response('<html><body>Not found</body></html>',{status:404,headers:{'content-type':'text/html'}});await assert.rejects(A.search('all','other 404',0,{fresh:true}),/HTTP 404/);
 });
+test('advanced search fields compose one Xapian query',()=>{
+ const q=A.composeQuery;
+ assert.equal(q('  MGLRU '),'MGLRU');assert.equal(q('a OR b',{author:' ',from:'',patches:false}),'a OR b');assert.equal(q('',{}),'');
+ assert.equal(q('a OR b',{author:'Alice Doe',from:'2026-01-02',to:'2026-03-04'}),'f:"Alice Doe" AND d:20260102..20260304 AND ( a OR b )');
+ assert.equal(q('',{from:'2026-01-02'}),'d:20260102..');assert.equal(q('',{to:'2026-01-02'}),'d:..20260102');
+ assert.equal(q('',{author:'Alice Doe <alice@example.org>'}),'f:"alice@example.org"');
+ assert.equal(q('',{subject:'fix "x" OR y',file:'mm/vmscan.c'}),'s:"fix x OR y" AND dfn:"mm/vmscan.c"');
+ assert.equal(q('mm',{patches:true}),'s:PATCH AND ( mm ) AND NOT s:"Re PATCH" AND NOT s:"Re RFC PATCH"');
+ assert.equal(q('-net',{author:'Alice'}),'f:"Alice" -net');assert.equal(q('NOT net',{author:'Alice'}),'f:"Alice" NOT net');assert.equal(q('-net OR mm',{author:'Alice'}),'f:"Alice" AND ( -net OR mm )');
+ // Punctuation-only fields and malformed dates are not filters.
+ assert.equal(q('mm',{author:'"',subject:'--',from:'2026-1-2',to:'junk'}),'mm');
+});

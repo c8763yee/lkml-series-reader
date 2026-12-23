@@ -52,4 +52,18 @@ async function search(list,q,offset=0,opts={}){let u=searchURL(list,q,offset);re
 function msgURL(list,id,suffix=''){if(!C.validId(id)||!(/^[\w.-]+$/.test(list)))throw Error('Invalid message link');return `${BASE}/${list}/${encodeURIComponent(id)}/${suffix}`}
 async function thread(hit,opts={}){let lists=[...new Set([hit.list||'all','all'])],err;for(let list of lists){try{return await get(msgURL(list,hit.id,'t.mbox.gz'),{...opts,kind:'thread',decode:data=>{let messages=C.parseMbox(data);if(!messages.some(m=>m.id===hit.id))throw Error('Thread missing requested message');return messages.map(m=>({...m,list}))}})}catch(e){if(opts.signal?.aborted||["ResponseSizeError","LoreVerificationError"].includes(e.name)||e.status===429||e.status===403)throw e;err=e}}throw err}
 const quote=s=>'"'+String(s).replace(/["\\]/g,' ').replace(/\s+/g,' ').trim()+'"';
-g.LoreAPI={search,thread,msgURL,quote,challengeHTML,verificationURL,setChallengeHandler};})(globalThis);
+// Compose free text and the advanced-search fields into one Xapian query. d: takes
+// inclusive UTC days. Free text is wrapped so its OR cannot escape the filters; the
+// inner spaces matter, because public-inbox reads d:(\S+) and would swallow a ')'.
+function composeQuery(text,f={}){
+ let parts=[],field=(prefix,v)=>{let q=quote(v??'');if(/[\p{L}\p{N}]/u.test(q))parts.push(prefix+q)},day=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')?v.replace(/-/g,''):'';
+ // A pasted "Name <address>" is matched by its address.
+ field('f:',/<([^<>\s]+@[^<>\s]+)>/.exec(f.author||'')?.[1]??f.author);field('s:',f.subject);field('dfn:',f.file);
+ let from=day(f.from),to=day(f.to);if(from||to)parts.push(`d:${from}..${to}`);
+ if(f.patches)parts.push('s:PATCH');
+ let q=parts.join(' AND ');text=String(text||'').trim();
+ // Xapian rejects a group holding only exclusions ("-net"), so attach those directly.
+ if(text)q=!q?text:/^(?:-|NOT\s)/.test(text)&&!/\sX?OR\s/.test(text)?`${q} ${text}`:`${q} AND ( ${text} )`;
+ // Phrases, not a bare s:Re, so patches titled "re-enable ..." are kept.
+ return f.patches?q+' AND NOT s:"Re PATCH" AND NOT s:"Re RFC PATCH"':q}
+g.LoreAPI={search,thread,msgURL,quote,composeQuery,challengeHTML,verificationURL,setChallengeHandler};})(globalThis);
