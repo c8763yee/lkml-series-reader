@@ -37,3 +37,15 @@ test('byte MIME parser: quoted-printable soft CRLF, base64 attachment and non-UT
 test('raw binary message without envelope and rejected invalid bytes',()=>{
  assert.equal(C.parseMbox(Buffer.from(msg('raw@x','[PATCH] raw','body')))[0].body,'body\n');assert.throws(()=>C.parseMbox(new Uint8Array([0,1,2])),/Not an mbox/);
 });
+
+test('streaming Atom: first title/author win, next link, structural errors',()=>{
+ const base='https://lore.kernel.org/all/';
+ let r=C.atom('<feed xmlns="http://www.w3.org/2005/Atom"><link rel="self" href="x"/><link rel="next" href="?o=200"/><entry><title>one</title><title>two</title><author><name>A</name><email>a@x</email></author><author><name>B</name></author><link rel="alternate" href="https://example.org/no@x/"/><link href="https://lore.kernel.org/r/id%40x/"/><published>2026-01-02T00:00:00Z</published></entry><entry><title/><link href="https://lore.kernel.org/bpf/e@x/"/></entry></feed>',base);
+ assert.deepEqual(r,{hits:[{id:'id@x',list:'all',subject:'one',from:'A',email:'a@x',date:Date.parse('2026-01-02T00:00:00Z')},{id:'e@x',list:'bpf',subject:'e@x',from:'',email:'',date:0}],next:'?o=200',entryCount:2});
+ for(let bad of ['<rss></rss>','<feed>','<feed></entry>','<feed></feed><feed></feed>','<!DOCTYPE x><feed></feed>','text<feed></feed>','<feed><entry><content>open</entry></feed>'])assert.throws(()=>C.atom(bad,base),/valid Atom feed/,bad);
+ assert.throws(()=>C.atom('<feed><entry><link href="https://example.org/x"/></entry></feed>',base),/no recognized lore message links/);
+ assert.deepEqual(C.atom('<feed/>',base),{hits:[],next:null,entryCount:0});
+});
+test('history and rename terms are memoized but follow message edits',()=>{
+ let m=C.parseMail(msg('h@x','[PATCH v2] t','Changes since v1:\nhttps://lore.kernel.org/r/old@x/'));let a=C.history(m);assert.equal(C.history(m),a);m.body='no history';assert.equal(C.history(m).links.length,0);
+});

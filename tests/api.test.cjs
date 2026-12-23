@@ -13,15 +13,30 @@ const feedStart='<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>MGLRU &
 const feedEnd='</entry><link rel="next" href="?o=50"/></feed>';
 const metadata=feedStart+feedEnd;
 const largeAtom=feedStart+'<content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">'+('a'.repeat(18*MiB))+'<![CDATA[</content><entry>]]><!-- </content> --><span title="a>b">x</span></div></content><summary>ignored</summary>'+feedEnd;
-test('large Atom plain and gzip: keep metadata, skip body, preserve pagination',async()=>{
- const C=globalThis.LoreCore,original=C.atom;let calls=0;C.atom=xml=>{assert.equal(xml,metadata);return {hits:[{id}],entryCount:1,next:'?o=50'}};
- try{for(const body of [Buffer.from(largeAtom),gzipSync(largeAtom)]){globalThis.fetch=async()=>{calls++;let i=0;return new Response(new ReadableStream({pull(c){if(i>=body.length)c.close();else{let end=Math.min(i+4093,body.length);c.enqueue(body.subarray(i,end));i=end}}}))};let result=await A.search('all','large Atom',0,{fresh:true});assert.equal(result.next,'?o=50')}assert.equal(calls,2)}finally{C.atom=original}
+const largeHit={id,list:'all',subject:'MGLRU & MM',from:'',email:'',date:0};
+test('large Atom plain and gzip: stream hits, skip body, preserve pagination',async()=>{
+ let calls=0;for(const body of [Buffer.from(largeAtom),gzipSync(largeAtom)]){globalThis.fetch=async()=>{calls++;let i=0;return new Response(new ReadableStream({pull(c){if(i>=body.length)c.close();else{let end=Math.min(i+4093,body.length);c.enqueue(body.subarray(i,end));i=end}}}))};let result=await A.search('all','large Atom',0,{fresh:true});assert.deepEqual(result,{hits:[largeHit],next:'?o=50',entryCount:1})}assert.equal(calls,2);
 });
-test('Atom scanner handles split markup, UTF-8, prefixed elements and self-closing content',async()=>{
- const C=globalThis.LoreCore,original=C.atom;let input='<a:feed xmlns:a="http://www.w3.org/2005/Atom"><a:entry><a:title>中文 MGLRU</a:title><a:content src="x"/><a:summary><![CDATA[skip]]></a:summary><a:link href="https://lore.kernel.org/all/large@example.org/"/></a:entry></a:feed>',expected=input.replace('<a:content src="x"/><a:summary><![CDATA[skip]]></a:summary>','');C.atom=xml=>{assert.equal(xml,expected);return {hits:[],entryCount:1}};
- try{let body=Buffer.from(input),i=0;globalThis.fetch=async()=>new Response(new ReadableStream({pull(c){if(i>=body.length)c.close();else c.enqueue(body.subarray(i,++i))}}));await A.search('all','split Atom',0,{fresh:true})}finally{C.atom=original}
+test('Atom scanner handles 1-byte chunks, UTF-8, split entities, CRLF, prefixes and self-closing content',async()=>{
+ let input='<?xml version="1.0"?>\r\n<a:feed xmlns:a="http://www.w3.org/2005/Atom"><a:entry><a:title>中文 &amp; MGLRU\r\nnext</a:title><a:content src="x"/><a:summary><![CDATA[skip <a:title>]]></a:summary><a:author><a:name>A &#x4e2d;</a:name><a:email>a@example.org</a:email></a:author><a:updated>2026-12-15T12:00:00Z</a:updated><a:link href="https://lore.kernel.org/linux-mm/large@example.org/?a=1&amp;b=2"/></a:entry></a:feed>';
+ let body=Buffer.from(input),i=0;globalThis.fetch=async()=>new Response(new ReadableStream({pull(c){if(i>=body.length)c.close();else c.enqueue(body.subarray(i,++i))}}));
+ assert.deepEqual(await A.search('all','split Atom',0,{fresh:true}),{hits:[{id,list:'linux-mm',subject:'中文 & MGLRU\nnext',from:'A 中',email:'a@example.org',date:Date.parse('2026-12-15T12:00:00Z')}],next:null,entryCount:1});
 });
-test('Atom metadata retains a 16 MiB cap',async()=>{globalThis.fetch=async()=>new Response(feedStart+'<title>'+('a'.repeat(17*MiB))+'</title>'+feedEnd);await assert.rejects(A.search('all','metadata cap',0,{fresh:true}),/Atom metadata exceeds 16 MiB.*Narrow the search/)});
+test('Atom metadata above 16 MiB is accepted; oversized fields are truncated',async()=>{
+ let entry=n=>`<entry><title>${'t'.repeat(8192)}</title><author><name>${'n'.repeat(4096)}</name></author><link href="https://lore.kernel.org/all/m${n}@example.org/"/></entry>`;
+ let feed='<feed><entry><title>'+'a'.repeat(17*MiB)+'</title><title>second title ignored</title><link href="https://lore.kernel.org/all/large@example.org/"/></entry>'+Array.from({length:1600},(_,n)=>entry(n)).join('')+'</feed>';
+ globalThis.fetch=async()=>new Response(feed);let result=await A.search('all','metadata size',0,{fresh:true});
+ assert.equal(result.entryCount,1601);assert.equal(result.hits.length,1601);assert.equal(result.hits[0].subject,'a'.repeat(16384));assert.equal(result.hits[1].subject.length,8192);assert.equal(result.hits[1].from.length,4096);assert.equal(result.hits[1600].id,'m1599@example.org');
+});
+test('Atom entry count is bounded per page',async()=>{globalThis.fetch=async()=>new Response('<feed>'+'<entry><link href="https://lore.kernel.org/all/x@example.org/"/></entry>'.repeat(10001)+'</feed>');await assert.rejects(A.search('all','entry cap',0,{fresh:true}),{name:'ResponseSizeError',message:/10000 entries/})});
+test('Atom rejects undefined entities, invalid code points and invalid UTF-8',async()=>{
+ for(let bad of ['&nbsp;','&#0;','&#x110000;','& x']){globalThis.fetch=async()=>new Response(feedStart.replace('MGLRU &amp; MM','MGLRU '+bad)+feedEnd);await assert.rejects(A.search('all','entity '+bad,0,{fresh:true}),/valid Atom feed/,bad)}
+ globalThis.fetch=async()=>new Response(Buffer.concat([Buffer.from(feedStart),Buffer.from([0xff,0xfe]),Buffer.from(feedEnd)]));await assert.rejects(A.search('all','bad utf8',0,{fresh:true}),/valid Atom feed/);
+});
+test('search page is cached as validated metadata, not as the feed',async()=>{
+ let calls=0;globalThis.fetch=async()=>{calls++;return new Response(largeAtom)};
+ let first=await A.search('all','cache me'),second=await A.search('all','cache me');assert.equal(calls,1);assert.deepEqual(second,first);assert.deepEqual(second.hits,[largeHit]);
+});
 test('Atom wire and gzip expansion retain a 128 MiB cap',async()=>{let calls=0;globalThis.fetch=async()=>{calls++;let i=0,chunk=new Uint8Array(MiB).fill(97);return new Response(new ReadableStream({pull(c){if(i++===0)c.enqueue(Buffer.from(feedStart+'<content>'));else c.enqueue(chunk)}}))};await assert.rejects(A.search('all','wire cap',0,{fresh:true}),/Search response exceeds 128 MiB/);assert.equal(calls,1);let data=gzipSync(feedStart+'<content>'+'a'.repeat(129*MiB)+'</content>'+feedEnd);globalThis.fetch=async()=>new Response(data);await assert.rejects(A.search('all','gzip cap',0,{fresh:true}),/Decompressed search response exceeds 128 MiB/)});
 test('Atom truncated discarded body is rejected',async()=>{globalThis.fetch=async()=>new Response(feedStart+'<content><div>incomplete');await assert.rejects(A.search('all','truncated Atom',0,{fresh:true}),/valid Atom feed/)});
 test('thread raw cap, cancellation and no cross-list retry',async()=>{let calls=0,cancelled=false;globalThis.fetch=async()=>{calls++;let chunk=new Uint8Array(MiB);return new Response(new ReadableStream({pull(c){c.enqueue(chunk)},cancel(){cancelled=true}}))};await assert.rejects(A.thread(hit,{fresh:true}),/Thread download exceeds 128 MiB/);assert.equal(calls,1);assert.ok(cancelled)});
