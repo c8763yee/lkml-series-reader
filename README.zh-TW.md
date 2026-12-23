@@ -2,11 +2,11 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
-> **本專案由 AI 製作。** 本擴充功能由 ChatGPT（OpenAI）依專案維護者的指示設計及實作，並由維護者提供實機測試與回饋。AI 產生的程式碼與測試可能存在錯誤，使用前應自行檢查。
+> **本專案由 AI 製作。** 本擴充功能由 ChatGPT（OpenAI）依專案維護者的指示設計及實作，並由維護者提供實機測試與回饋。v0.1.8 的修改則使用 Claude Code（Anthropic）完成。AI 產生的程式碼與測試可能存在錯誤，使用前應自行檢查。
 
 適用於 Chromium 的 Manifest V3 擴充功能，將 [lore.kernel.org](https://lore.kernel.org/) 的搜尋結果整合為以 Patch series 為單位的審查介面。使用者不必逐封開啟搜尋結果，即可集中閱讀 Patch、巢狀回覆及同一系列的版本演進。
 
-**目前版本：0.1.7 · 未封裝擴充功能 · 實驗性版本**
+**目前版本：0.1.8 · 未封裝擴充功能 · 實驗性版本**
 
 ![低彩度藍灰主題的 Series View（離線展示）](docs/overview.png)
 
@@ -18,11 +18,12 @@
 - 使用 `Message-ID`、`In-Reply-To` 與 `References` 重建巢狀回覆、去除重複郵件並辨識缺漏的 Patch 編號。
 - 使用 Change-Id、歷史版本連結、寄件者與標題查詢，以及保守的標題相似度規則探索版本，支援部分 Series 改名情境。
 - 可獨立捲動的版本時間軸與可收合的修改摘要。
+- 可用標頭按鈕或 `[`、`]`、`\` 鍵顯示或隱藏左側搜尋結果與右側版本時間軸。
 - Unified Diff、C 語言詞彙層級的語法上色、Review Trailer、巢狀郵件引用與部分 Markdown-like 語法。
 - 依正規化 Patch 標題比較版本，開啟原始郵件、下載討論串 mbox 或複製 b4 指令。
 - 預設低彩度藍灰深色主題，可切換淺色主題，並支援本機快取與瀏覽器原生驗證復原流程。
 
-- 使用位元組導向的 mbox/MIME 解析器，並依需求載入完整討論串。
+- 使用位元組導向的 mbox/MIME 解析器，並依需求載入完整討論串；郵件內文只在展開 Patch、回覆或比較列時才渲染。
 
 ## 安裝方式
 
@@ -36,6 +37,14 @@
 ## 使用方式
 
 搜尋頁面預設開啟 Series View；在個別郵件或討論串頁面，則可點選 **Open Series View**。搜尋與 **Next search page** 僅載入 Atom 中繼資料。點選搜尋結果後才下載完整討論串並重建 Series；尚未載入的寄送批次僅暫時分組，其餘郵件可個別選取。點選 **Find revisions** 後才主動下載候選版本的討論串，並使用時間軸切換。可使用 **Find missing patches** 嘗試補齊缺漏，或以 **Original lore ×** 返回原始介面。
+
+### 側邊欄與鍵盤快速鍵
+
+標頭的 **⟨ Results** 與 **Timeline ⟩** 可顯示或隱藏左側（搜尋結果）及右側（版本時間軸）側邊欄。鍵盤操作：`[` 切換左側、`]` 切換右側、`\` 同時隱藏或還原兩側、`Esc` 返回原始頁面。在文字欄位輸入、輸入法組字中，或按住 Ctrl／Alt／Meta 時不會觸發（需要 AltGr 的鍵盤配置除外）。設定會儲存在網站本機儲存空間。
+
+收合中的 Patch、回覆與比較列會在展開時才渲染，因此瀏覽器的頁內搜尋只會找到已展開的郵件；若要搜尋整個版本，請先點選 **Expand all**。
+
+### 閱讀檢視
 
 **Mail hits** 保留個別郵件搜尋結果；**Patches**、**Discussion** 與 **Overview** 提供不同閱讀方式。**Compare revisions** 依標題配對並比較郵件內容，並非 Git range-diff。Review Trailer 取自郵件，未經獨立驗證。
 
@@ -61,13 +70,13 @@
 
 ## 隱私與資源限制
 
-擴充功能僅向 `lore.kernel.org` 請求公開資料，不含遙測、遠端程式碼或外部後端，並使用網站的正常憑證。主題偏好儲存在本機，回應快取使用記憶體及 Lore 網域下的 IndexedDB。清除 Lore 網站資料即可移除持久化快取及本機偏好。
+擴充功能僅向 `lore.kernel.org` 請求公開資料，不含遙測、遠端程式碼或外部後端，並使用網站的正常憑證。主題與側邊欄偏好儲存在本機，回應快取使用記憶體及 Lore 網域下的 IndexedDB（`lore-series-reader-v2`），並會盡可能刪除 v0.1.7 的快取資料庫。清除 Lore 網站資料即可移除持久化快取及本機偏好。
 
-Atom 搜尋採串流處理：傳輸及解壓縮後的上限皆為 128 MiB，保留的中繼資料 XML 上限為 16 MiB，逾時 30 秒。郵件正文與摘要在 DOM 解析及快取之前即捨棄；此機制不會減少 Lore 傳送的資料量。討論串下載與解壓縮後的上限皆為 128 MiB、逾時 120 秒。超過 8 MiB 的回應不寫入快取，記憶體回應快取上限為 32 MiB。解析器仍需緩衝完整 mbox，實際記憶體用量可能高於回應大小。
+Atom 搜尋以串流方式直接解析為搜尋結果中繼資料：郵件正文與摘要（content 與 summary）在接收時即捨棄，因此不再有 16 MiB 的中繼資料上限。傳輸及解壓縮後的上限皆為 128 MiB，每頁最多 10,000 筆，逾時 30 秒；此機制不會減少 Lore 傳送的資料量。快取只保存解析後的精簡中繼資料。討論串下載與解壓縮後的上限皆為 128 MiB、逾時 120 秒。超過 8 MiB 的回應不寫入快取，記憶體回應快取上限為 32 MiB。解析器仍需緩衝完整 mbox，實際記憶體用量可能高於回應大小。
 
 ## 開發與測試
 
-單元測試需要 Node.js 18 以上版本；瀏覽器測試需要 Python、Playwright 與 Chromium。現有測試程式使用 `/usr/bin/chromium`，請依本機環境調整路徑。
+單元測試需要 Node.js 18 以上版本；瀏覽器測試需要 Python、Playwright 與 Chromium。瀏覽器測試優先使用 `CHROMIUM_PATH`，其次為 `/usr/bin/chromium`（若存在），否則使用 Playwright 內建的 Chromium（`python -m playwright install chromium`）。
 
 ```sh
 node --test tests/*.test.cjs
@@ -76,9 +85,10 @@ python tests/browser_test.py
 python tests/rename_browser.py
 python tests/presentation_browser.py
 python tests/verification_browser.py
+python tests/sidebar_browser.py
 ```
 
-封裝時重新驗證：30/30 項 Node 單元測試及 4/4 組離線 Chromium 測試通過。測試使用合成資料或重建的歷史郵件中繼資料，並非真實 Lore 回應。改名測試資料的來源連結記錄於 `tests/rename-metadata.json`。實際 MV3 安裝、線上資料擷取及 Anubis Cookie 行為仍需進一步驗證。
+封裝時重新驗證（v0.1.8）：44/44 項 Node 單元測試及 5/5 組離線 Chromium 測試通過（使用 Playwright 內建 Chromium）。測試使用合成資料或重建的歷史郵件中繼資料，並非真實 Lore 回應。改名測試資料的來源連結記錄於 `tests/rename-metadata.json`。實際 MV3 安裝、線上資料擷取及 Anubis Cookie 行為仍需進一步驗證。
 
 ## 設計範圍與限制
 

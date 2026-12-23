@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.8 — collapsible sidebars, faster rendering, no 16 MiB search cap
+
+- Sidebars: header buttons **⟨ Results** / **Timeline ⟩** and keys `[` (left), `]` (right), `\` (both). Keys are ignored in text fields, during IME composition and with Ctrl/Alt/Meta (AltGr allowed); `Esc` is now handled at document level, and focus inside a pane being hidden moves to its toggle. Hidden panes leave the grid at every breakpoint; the preference is stored in site-local storage.
+- Search: Atom is parsed as a stream straight into hit metadata (`LoreCore.atomStream`), replacing XML projection + DOMParser. Mail bodies in entry content/summary are dropped as they stream past, so the 16 MiB retained-metadata cap is removed. Remaining bounds: 128 MiB transport and gzip expansion, 10,000 entries per page, 16 KiB per text field, 30 s. Entity, code-point, UTF-8, nesting and root checks reject malformed feeds; only parsed metadata (JSON) is cached, under a new key prefix.
+- Performance: message bodies, replies and comparison rows render only when expanded (open state is kept across re-renders; **Expand all** renders everything). Per-message history extraction and per-revision title sets are memoized, the O(n³) same-subject ambiguity check and group lookups use maps, and progress re-renders while threads stream in are throttled. Synthetic benchmark (1,640 messages, 40 revisions, Node 26): first `build()` ~520 ms → ~275 ms; each later rebuild with the same messages ~460 ms → ~3.5 ms.
+- Cache: new IndexedDB database `lore-series-reader-v2` with a small `meta` store, so pruning no longer loads every cached body. Opening is bounded by a 3 s timeout and `onblocked`/`onversionchange` handling, so a v0.1.7 tab holding the old database cannot stall requests; the old database is deleted when possible.
+- Known trade-off: find-in-page only searches expanded messages.
+- Verification: `node --test tests/*.test.cjs` (44 tests, including new streaming-Atom, cache-fallback and memoization tests) and five offline Chromium scripts, including the new `tests/sidebar_browser.py`. Browser tests now honour `CHROMIUM_PATH` and fall back to Playwright's bundled Chromium. No live Lore or Brave validation was performed: the development environment receives an Anubis challenge for automated requests.
+
 ## v0.1.7 — bounded streaming Atom search
 
 - Stream Atom search responses, discard entry content and summary before DOM parsing and cache only validated metadata. Keep a 16 MiB metadata cap and separate 128 MiB transport and gzip expansion caps. Preserve on-demand thread loading.
