@@ -2,11 +2,11 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
-> **AI-generated project.** This extension was designed and implemented using ChatGPT (OpenAI), under the project maintainer's direction, with human feedback and testing. The v0.1.8 and v0.1.9 changes were made with Claude Code (Anthropic). AI-generated code and tests may contain errors; review them before relying on them.
+> **AI-generated project.** This extension was designed and implemented using ChatGPT (OpenAI), under the project maintainer's direction, with human feedback and testing. The v0.1.8–v0.1.10 changes were made with Claude Code (Anthropic). AI-generated code and tests may contain errors; review them before relying on them.
 
 A dependency-free Chromium Manifest V3 extension that turns [lore.kernel.org](https://lore.kernel.org/) search results into a patch-series-oriented review interface. Browse patches, their threaded replies, and the revision history of a single series without navigating individual search hits one at a time.
 
-**Current version: 0.1.9 · Unpacked extension · Experimental**
+**Current version: 0.1.10 · Unpacked extension · Experimental**
 
 ![Series view in the muted slate theme (offline demonstration)](docs/overview.png)
 
@@ -66,7 +66,7 @@ The extension does not implement a PoW solver, generate authorization cookies, o
 | `reader.css` | Responsive layout and themes |
 | `tests/` | Unit and offline Chromium regression tests |
 
-Discovery is bounded (up to eight queries, three pages per query, and 32 attempted thread downloads per operation); the latest **found** revision is not necessarily the latest revision posted. Matching Change-Ids, explicit version links and conservative subject/patch-title similarity are used to infer membership. Ambiguous matches remain separate unless explicitly included by the user; manual associations are session-only. See [CHANGELOG.md](CHANGELOG.md) for details and heuristic thresholds.
+Each **Find revisions** run is bounded (up to eight queries, three 200-entry pages per query, and 32 attempted thread downloads). When a run stops at a bound, the notice says so; click **Find revisions** again to continue from the saved query offsets and waiting candidates until a new search. Broad terminology-query hits are downloaded only if they resemble the series (same alias title, title-term Jaccard ≥0.3, or a known patch title); the latest **found** revision is not necessarily the latest revision posted. Matching Change-Ids, explicit version links and conservative subject/patch-title similarity are used to infer membership. Ambiguous matches remain separate unless explicitly included by the user; manual associations are session-only. See [CHANGELOG.md](CHANGELOG.md) for details and heuristic thresholds.
 
 ## Privacy and resource limits
 
@@ -86,9 +86,10 @@ python tests/rename_browser.py
 python tests/presentation_browser.py
 python tests/verification_browser.py
 python tests/sidebar_browser.py
+python tests/discovery_browser.py
 ```
 
-Packaging verification (v0.1.9): 46/46 Node tests and 5/5 offline Chromium scripts passed (Playwright's bundled Chromium). These use synthetic or reconstructed historical metadata, not live Lore responses. The historical rename fixture records source links in `tests/rename-metadata.json`. Real MV3 installation, live archive retrieval and Anubis cookie behavior need further validation.
+Packaging verification (v0.1.10): 46/46 Node tests and 6/6 offline Chromium scripts passed (Playwright's bundled Chromium). These use synthetic or reconstructed historical metadata, not live Lore responses. The historical rename fixture records source links in `tests/rename-metadata.json`. Real MV3 installation, live archive retrieval and Anubis cookie behavior need further validation.
 
 ## Scope and limitations
 

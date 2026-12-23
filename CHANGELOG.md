@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.10 — resumable, less wasteful revision discovery
+
+- Fixes `Discovery reached query/page/thread limit` appearing for ordinary series such as MGLRU-FG:
+  - A query was marked truncated whenever its third page had results, even when that page was short (fewer than 200 entries, so the last one). Short pages now end a query without another request.
+  - Every loaded revision adds its own Change-Id and title queries, so a second run after loading several revisions always exceeded eight queries. Queries are now ordered Change-Id → exact title → patch titles → terminology, and queries already exhausted are skipped.
+  - Hits from the broad terminology query (for example `s:LRU OR s:MGLRU` from the same author over ±730 days) used up the 32-thread budget on unrelated series. They are now downloaded only if they resemble the series: equal alias title, title-term Jaccard ≥0.3 (the existing rename-edge threshold), or a known patch title. Change-Id, title, patch-title and history-link hits are not filtered.
+- Reaching a per-run bound is now an ordinary notice instead of an error, with the number of loaded and waiting candidates. Clicking **Find revisions** again resumes: per-query page offsets, exhausted queries and found candidates persist until the next search, and candidates are scoped to the current series' queries. Bounds per run are unchanged (8 queries, 3 pages, 32 threads).
+- Tests: new `tests/discovery_browser.py` (39 related revisions, 450 unrelated terminology hits over a short third page) fails on v0.1.9 and passes now; the historical rename replay still groups all four revisions. Offline fixtures only; no live Lore validation.
+
 ## v0.1.9 — empty search pages no longer break revision discovery
 
 - Fixes `Discovery partially failed: Lore did not return a valid Atom feed` (reported on **Find revisions** for MGLRU-FG v9). public-inbox writes the Atom feed header together with the first entry, so a page requested past the last result is a bare `</feed>`. Discovery always requests a second page, so every query failed. A bare `</feed>` (and nothing else) is now read as an empty page. The same defect affected **Next search page** in v0.1.7 and v0.1.8.

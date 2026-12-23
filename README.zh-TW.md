@@ -2,11 +2,11 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
-> **本專案由 AI 製作。** 本擴充功能由 ChatGPT（OpenAI）依專案維護者的指示設計及實作，並由維護者提供實機測試與回饋。v0.1.8 與 v0.1.9 的修改則使用 Claude Code（Anthropic）完成。AI 產生的程式碼與測試可能存在錯誤，使用前應自行檢查。
+> **本專案由 AI 製作。** 本擴充功能由 ChatGPT（OpenAI）依專案維護者的指示設計及實作，並由維護者提供實機測試與回饋。v0.1.8 至 v0.1.10 的修改則使用 Claude Code（Anthropic）完成。AI 產生的程式碼與測試可能存在錯誤，使用前應自行檢查。
 
 適用於 Chromium 的 Manifest V3 擴充功能，將 [lore.kernel.org](https://lore.kernel.org/) 的搜尋結果整合為以 Patch series 為單位的審查介面。使用者不必逐封開啟搜尋結果，即可集中閱讀 Patch、巢狀回覆及同一系列的版本演進。
 
-**目前版本：0.1.9 · 未封裝擴充功能 · 實驗性版本**
+**目前版本：0.1.10 · 未封裝擴充功能 · 實驗性版本**
 
 ![低彩度藍灰主題的 Series View（離線展示）](docs/overview.png)
 
@@ -66,7 +66,7 @@
 | `reader.css` | 響應式版面及主題 |
 | `tests/` | 單元測試與離線 Chromium 回歸測試 |
 
-每次版本探索最多執行八組查詢，每組最多三頁，並嘗試下載最多 32 個討論串。介面上的最新版本指「目前找到的最新版本」，不保證是實際最新發布版本。版本關聯依 Change-Id、明確的歷史連結及保守的 Series／Patch 標題相似度規則判定；有歧義的候選項目維持獨立，除非使用者手動整合。手動關聯僅保留於目前工作階段。詳細規則及門檻請見 [CHANGELOG.md](CHANGELOG.md)。
+每次執行 **Find revisions** 最多執行八組查詢，每組最多三頁（每頁 200 筆），並嘗試下載最多 32 個討論串。達到上限時會以提示說明；再按一次 **Find revisions** 即可從已記錄的查詢進度與待下載候選接續，直到下一次搜尋為止。關鍵字廣泛查詢的結果只有在與該 Series 相似時才會下載（別名標題相同、標題詞 Jaccard ≥0.3，或與已知 Patch 標題相同）。介面上的最新版本指「目前找到的最新版本」，不保證是實際最新發布版本。版本關聯依 Change-Id、明確的歷史連結及保守的 Series／Patch 標題相似度規則判定；有歧義的候選項目維持獨立，除非使用者手動整合。手動關聯僅保留於目前工作階段。詳細規則及門檻請見 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 隱私與資源限制
 
@@ -86,9 +86,10 @@ python tests/rename_browser.py
 python tests/presentation_browser.py
 python tests/verification_browser.py
 python tests/sidebar_browser.py
+python tests/discovery_browser.py
 ```
 
-封裝時重新驗證（v0.1.9）：46/46 項 Node 單元測試及 5/5 組離線 Chromium 測試通過（使用 Playwright 內建 Chromium）。測試使用合成資料或重建的歷史郵件中繼資料，並非真實 Lore 回應。改名測試資料的來源連結記錄於 `tests/rename-metadata.json`。實際 MV3 安裝、線上資料擷取及 Anubis Cookie 行為仍需進一步驗證。
+封裝時重新驗證（v0.1.10）：46/46 項 Node 單元測試及 6/6 組離線 Chromium 測試通過（使用 Playwright 內建 Chromium）。測試使用合成資料或重建的歷史郵件中繼資料，並非真實 Lore 回應。改名測試資料的來源連結記錄於 `tests/rename-metadata.json`。實際 MV3 安裝、線上資料擷取及 Anubis Cookie 行為仍需進一步驗證。
 
 ## 設計範圍與限制
 
