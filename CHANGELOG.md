@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.11 — advanced search filters
+
+- New **Filters** panel next to the search box: author (`f:`), subject phrase (`s:`), date range (`d:`, inclusive UTC days, either side optional), changed file (`dfn:`) and **Patches only**. Fields are combined with the search text, or used on their own, and the panel previews the Xapian query sent to Lore. Pagination keeps the filters; **Find revisions** is unaffected.
+- **Patches only** excludes the phrases `Re PATCH` and `Re RFC PATCH` rather than the word `Re`, so titles such as `re-enable …` are kept. Replies with other prefixes (`Re: [net-next PATCH`) can still appear.
+- Free text is grouped as `( text )`, so `a OR b` cannot escape the filters; the inner spaces keep public-inbox's date rewriting from reading a closing parenthesis as part of a `d:` value. Text holding only exclusions (`-net`) is attached without a group, which Xapian would otherwise misparse.
+- Reversed or incomplete dates block the search and reopen the panel. `Esc` closes an open panel before it closes the reader. Search-text highlighting in messages uses the free text only.
+- Tests: Node test for query composition and new `tests/filter_browser.py`. Representative composed queries were also run once against a small in-memory Xapian 2.2.1 index using public-inbox's parser flags; that check is not part of the test suite. No live Lore validation.
+
 ## v0.1.10 — resumable, less wasteful revision discovery
 
 - Fixes `Discovery reached query/page/thread limit` appearing for ordinary series such as MGLRU-FG:

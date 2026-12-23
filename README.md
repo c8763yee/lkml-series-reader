@@ -2,11 +2,11 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
-> **AI-generated project.** This extension was designed and implemented using ChatGPT (OpenAI), under the project maintainer's direction, with human feedback and testing. The v0.1.8–v0.1.10 changes were made with Claude Code (Anthropic). AI-generated code and tests may contain errors; review them before relying on them.
+> **AI-generated project.** This extension was designed and implemented using ChatGPT (OpenAI), under the project maintainer's direction, with human feedback and testing. The v0.1.8–v0.1.11 changes were made with Claude Code (Anthropic). AI-generated code and tests may contain errors; review them before relying on them.
 
 A dependency-free Chromium Manifest V3 extension that turns [lore.kernel.org](https://lore.kernel.org/) search results into a patch-series-oriented review interface. Browse patches, their threaded replies, and the revision history of a single series without navigating individual search hits one at a time.
 
-**Current version: 0.1.10 · Unpacked extension · Experimental**
+**Current version: 0.1.11 · Unpacked extension · Experimental**
 
 ![Series view in the muted slate theme (offline demonstration)](docs/overview.png)
 
@@ -15,6 +15,7 @@ A dependency-free Chromium Manifest V3 extension that turns [lore.kernel.org](ht
 ## Features
 
 - Group search hits by patch series and revision; retain the original individual mail hits.
+- Advanced search: filter by author, date range, subject or changed file, or show patches only.
 - Reconstruct nested replies using `Message-ID`, `In-Reply-To` and `References`; deduplicate messages and identify missing patch indices.
 - Discover revisions using Change-Id, explicit history links, sender/subject queries and conservative title-similarity heuristics, including some renamed series.
 - Navigate known versions in a scrollable timeline with collapsible change summaries.
@@ -38,9 +39,23 @@ No build step, Node.js, Python, or native helper is required for installation. T
 
 The series view opens automatically on search pages. On individual message or thread pages, choose **Open Series View**. Search and **Next search page** retrieve Atom metadata only. Click a result to download its full thread and reconstruct the series; unloaded send batches are provisional and other messages remain individually selectable. Click **Find revisions** to explicitly retrieve candidate threads and select a revision from the timeline. Use **Find missing patches** to try to complete a revision, and **Original lore ×** to return to the native interface.
 
+### Advanced search
+
+Choose **Filters** next to the search box to open the filter panel. All fields are combined with the search text using AND, and filters also work without any search text. The panel shows the Xapian query that is sent to Lore.
+
+| Field | Meaning | Xapian |
+| --- | --- | --- |
+| Author | Sender name or email address; a pasted `Name <address>` is matched by address only | `f:` |
+| Subject contains | Phrase in the subject | `s:` |
+| Date from / Date to | Date of the mail's `Date` header (UTC), both days included; either side may be empty | `d:` |
+| Changed file | File name or path in the diff | `dfn:` |
+| Patches only | Subject contains `PATCH`, excluding `Re: [PATCH …` and `Re: [RFC PATCH …` replies | `s:` |
+
+Author matches the mail's `From` header, so a patch sent on someone's behalf is found under its sender, not the author named by an in-body `From:` line. Replies with other subject prefixes (for example `Re: [net-next PATCH`) can still appear. Filters are kept across search pages, do not affect **Find revisions**, and are cleared when the page is reloaded.
+
 ### Sidebars and keyboard shortcuts
 
-**⟨ Results** and **Timeline ⟩** in the header show or hide the left (search results) and right (revision timeline) sidebars. Keyboard: `[` toggles the left sidebar, `]` the right sidebar, `\` hides or restores both, and `Esc` returns to the original page. Shortcuts are ignored while typing in a text field, during IME composition, and with Ctrl/Alt/Meta (AltGr is allowed for layouts that need it). The choice is stored in site-local storage.
+**⟨ Results** and **Timeline ⟩** in the header show or hide the left (search results) and right (revision timeline) sidebars. Keyboard: `[` toggles the left sidebar, `]` the right sidebar, `\` hides or restores both, and `Esc` closes the filter panel if it is open, otherwise returns to the original page. Shortcuts are ignored while typing in a text field, during IME composition, and with Ctrl/Alt/Meta (AltGr is allowed for layouts that need it). The choice is stored in site-local storage.
 
 Collapsed patches, replies and comparison rows are rendered when opened, so the browser's find-in-page only searches expanded messages; use **Expand all** first to search a whole revision.
 
@@ -86,10 +101,11 @@ python tests/rename_browser.py
 python tests/presentation_browser.py
 python tests/verification_browser.py
 python tests/sidebar_browser.py
+python tests/filter_browser.py
 python tests/discovery_browser.py
 ```
 
-Packaging verification (v0.1.10): 46/46 Node tests and 6/6 offline Chromium scripts passed (Playwright's bundled Chromium). These use synthetic or reconstructed historical metadata, not live Lore responses. The historical rename fixture records source links in `tests/rename-metadata.json`. Real MV3 installation, live archive retrieval and Anubis cookie behavior need further validation.
+Packaging verification (v0.1.11): 47/47 Node tests and 7/7 offline Chromium scripts passed (Playwright's bundled Chromium). These use synthetic or reconstructed historical metadata, not live Lore responses. The historical rename fixture records source links in `tests/rename-metadata.json`. Real MV3 installation, live archive retrieval and Anubis cookie behavior need further validation.
 
 ## Scope and limitations
 
