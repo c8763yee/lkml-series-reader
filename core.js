@@ -123,5 +123,7 @@ function build(messages, hitIds=new Set(), manual=[]){let map=new Map(messages.m
  for(let g of groups){g.renameCandidates=edges.filter(e=>groupOf(e.a)!==groupOf(e.b)&&(groupOf(e.a)===g||groupOf(e.b)===g)).map(e=>({id:(groupOf(e.a)===g?e.b:e.a).anchor.id,patch:e.patch,title:e.title,common:e.common,alias:e.alias}));}
  for(let s of groups){s.revisions.sort((a,b)=>(b.version??0)-(a.version??0)||b.date-a.date||a.id.localeCompare(b.id));s.id=s.revisions[0].id;s.title=s.revisions[0].title;s.hits=s.revisions.flatMap(r=>r.hits);s.evidence=[...new Set(s.evidence)]}groups.sort((a,b)=>b.revisions[0].date-a.revisions[0].date);return {groups,map,children,owner,parents}}
 function compare(a,b){let left=a.patches.filter(p=>p.parsed.index>0),right=b.patches.filter(p=>p.parsed.index>0),out=[],used=new Set();for(let p of left){let q=right.find(x=>!used.has(x.id)&&norm(x.parsed.title)===norm(p.parsed.title));if(q){used.add(q.id);out.push({kind:p.body===q.body?'same':'modified',a:p,b:q})}else out.push({kind:'removed',a:p})}for(let q of right)if(!used.has(q.id))out.push({kind:'added',b:q});return out}
-const api={norm,validId,subject,parseMbox,parseMail,parseLink,atom,atomStream,batch,revisionLinks,history,canonicalTitle,seriesTitle,renameEvidence,discoveryTerms,build,compare};g.LoreCore=api;if(typeof module!=='undefined')module.exports=api;
+// Title-term Jaccard similarity, as used by the rename heuristics.
+function titleOverlap(a,b){return overlap(titleTerms(a),titleTerms(b)).jaccard}
+const api={norm,validId,subject,parseMbox,parseMail,parseLink,atom,atomStream,titleOverlap,batch,revisionLinks,history,canonicalTitle,seriesTitle,renameEvidence,discoveryTerms,build,compare};g.LoreCore=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);
