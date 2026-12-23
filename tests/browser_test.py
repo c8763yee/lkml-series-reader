@@ -25,7 +25,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as temp:
     reader=(EXT/'reader.js').read_text().replace('loc=new URL(location.href)', 'loc=new URL(globalThis.testurl)').replace('location.origin','loc.origin').replace("let css=document.createElement('link');css.rel='stylesheet';css.href=chrome.runtime.getURL('reader.css');","let css=document.createElement('style');css.textContent=globalThis.testcss;")
     (tmp/'reader.js').write_text(reader)
     (tmp/'index.html').write_text('<html><body><pre>Original lore fixture</pre><script src="fixture.js"></script><script src="core.js"></script><script src="api.js"></script><script src="message-render.js"></script><script src="reader.js"></script></body></html>')
-    browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox']); page=browser.new_page(viewport={'width':1500,'height':1000});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    browser=p.chromium.launch(executable_path=(__import__('os').environ.get('CHROMIUM_PATH') or ('/usr/bin/chromium' if __import__('os').path.exists('/usr/bin/chromium') else None)),headless=True,args=['--no-sandbox']); page=browser.new_page(viewport={'width':1500,'height':1000});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     def load(testurl):
         page.goto('about:blank');page.set_content('<html><body><pre>Original lore fixture</pre></body></html>');page.evaluate('(x)=>{globalThis.testurl=x[0];globalThis.testcss=x[1]}',[testurl,(tmp/'reader.css').read_text()]);
         for name in ('fixture.js','core.js','api.js','message-render.js','reader.js'):page.add_script_tag(content=(tmp/name).read_text())
