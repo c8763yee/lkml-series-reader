@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.9 — empty search pages no longer break revision discovery
+
+- Fixes `Discovery partially failed: Lore did not return a valid Atom feed` (reported on **Find revisions** for MGLRU-FG v9). public-inbox writes the Atom feed header together with the first entry, so a page requested past the last result is a bare `</feed>`. Discovery always requests a second page, so every query failed. A bare `</feed>` (and nothing else) is now read as an empty page. The same defect affected **Next search page** in v0.1.7 and v0.1.8.
+- A query without matches returns HTTP 404 with a public-inbox `[No results found]` HTML notice. It is now an empty result instead of an `HTTP 404` discovery error; other 404 responses are still errors.
+- Tests: new Node tests use the response shapes in public-inbox `WwwAtomStream.pm` and `SearchView.pm` (newlines inside tags, `title type="html"`, header with the first entry, bare `</feed>`, 404 notice) and fail on v0.1.8. Offline Chromium fixtures now return a bare `</feed>` for later pages. Still no live Lore validation: automated requests receive an Anubis challenge.
+
 ## v0.1.8 — collapsible sidebars, faster rendering, no 16 MiB search cap
 
 - Sidebars: header buttons **⟨ Results** / **Timeline ⟩** and keys `[` (left), `]` (right), `\` (both). Keys are ignored in text fields, during IME composition and with Ctrl/Alt/Meta (AltGr allowed); `Esc` is now handled at document level, and focus inside a pane being hidden moves to its toggle. Hidden panes leave the grid at every breakpoint; the preference is stored in site-local storage.

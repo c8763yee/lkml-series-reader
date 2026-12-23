@@ -2,11 +2,11 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
-> **AI-generated project.** This extension was designed and implemented using ChatGPT (OpenAI), under the project maintainer's direction, with human feedback and testing. The v0.1.8 changes were made with Claude Code (Anthropic). AI-generated code and tests may contain errors; review them before relying on them.
+> **AI-generated project.** This extension was designed and implemented using ChatGPT (OpenAI), under the project maintainer's direction, with human feedback and testing. The v0.1.8 and v0.1.9 changes were made with Claude Code (Anthropic). AI-generated code and tests may contain errors; review them before relying on them.
 
 A dependency-free Chromium Manifest V3 extension that turns [lore.kernel.org](https://lore.kernel.org/) search results into a patch-series-oriented review interface. Browse patches, their threaded replies, and the revision history of a single series without navigating individual search hits one at a time.
 
-**Current version: 0.1.8 · Unpacked extension · Experimental**
+**Current version: 0.1.9 · Unpacked extension · Experimental**
 
 ![Series view in the muted slate theme (offline demonstration)](docs/overview.png)
 
@@ -88,7 +88,7 @@ python tests/verification_browser.py
 python tests/sidebar_browser.py
 ```
 
-Packaging verification (v0.1.8): 44/44 Node tests and 5/5 offline Chromium scripts passed (Playwright's bundled Chromium). These use synthetic or reconstructed historical metadata, not live Lore responses. The historical rename fixture records source links in `tests/rename-metadata.json`. Real MV3 installation, live archive retrieval and Anubis cookie behavior need further validation.
+Packaging verification (v0.1.9): 46/46 Node tests and 5/5 offline Chromium scripts passed (Playwright's bundled Chromium). These use synthetic or reconstructed historical metadata, not live Lore responses. The historical rename fixture records source links in `tests/rename-metadata.json`. Real MV3 installation, live archive retrieval and Anubis cookie behavior need further validation.
 
 ## Scope and limitations
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Lore Series Reader",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Group lore.kernel.org search results into patch series and navigate revisions and review threads.",
   "content_scripts": [{"matches": ["https://lore.kernel.org/*"], "js": ["core.js", "api.js", "message-render.js", "reader.js"], "run_at": "document_idle"}],
   "web_accessible_resources": [{"resources": ["reader.css"], "matches": ["https://lore.kernel.org/*"]}]
