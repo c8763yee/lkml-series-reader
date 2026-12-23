@@ -49,3 +49,7 @@ test('streaming Atom: first title/author win, next link, structural errors',()=>
 test('history and rename terms are memoized but follow message edits',()=>{
  let m=C.parseMail(msg('h@x','[PATCH v2] t','Changes since v1:\nhttps://lore.kernel.org/r/old@x/'));let a=C.history(m);assert.equal(C.history(m),a);m.body='no history';assert.equal(C.history(m).links.length,0);
 });
+test('bare </feed> is an empty page; other stray closers stay invalid',()=>{
+ assert.deepEqual(C.atom('</feed>\n'),{hits:[],next:null,entryCount:0});
+ for(let bad of ['</entry>','</feed></feed>','</feed><feed></feed>','x</feed>'])assert.throws(()=>C.atom(bad),/valid Atom feed/,bad);
+});

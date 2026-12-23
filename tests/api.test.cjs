@@ -58,3 +58,17 @@ test('cancel verification does not retry, and challenge is not cached',async()=>
 test('unrelated HTML and HTTP 429 are not verification prompts',async()=>{
  let prompts=0;A.setChallengeHandler(async()=>{prompts++;return true});try{globalThis.fetch=async()=>new Response('<html><title>Server error</title></html>',{headers:{'Content-Type':'text/html'}});await assert.rejects(A.search('all','generic HTML test',0,{fresh:true}),/unexpected HTML/);globalThis.fetch=async()=>new Response(challenge,{status:429});await assert.rejects(A.search('all','rate limit test',0,{fresh:true}),/429/);assert.equal(prompts,0)}finally{A.setChallengeHandler(null)}
 });
+
+// Shapes taken from public-inbox WwwAtomStream.pm / SearchView.pm: newlines inside
+// tags, title type="html", the header emitted with the first entry only, a bare
+// </feed> past the last result, and HTTP 404 HTML when nothing matches.
+const piEntry=(n,subject)=>`<entry><author><name>Yu Zhao</name><email>yuzhao@google.com</email></author><title\ntype="html">${subject}</title><updated>2022-03-09T01:12:00Z</updated><link\nhref="https://lore.kernel.org/all/m${n}@google.com/"/><id>urn:uuid:${n}</id><thr:in-reply-to\nref="urn:uuid:0"\nhref="https://lore.kernel.org/all/c@google.com/"/><content\ntype="xhtml"><div\nxmlns="http://www.w3.org/1999/xhtml"><pre\nstyle="white-space:pre-wrap">On x, y wrote:\n&gt; quoted &#38; \\x1b &#20013;\n<a\nhref="https://lore.kernel.org/all/x/">link</a> <b>diff</b></pre></div></content></entry>`;
+const piFeed=entries=>`<?xml version="1.0" encoding="us-ascii"?>\n<feed\nxmlns="http://www.w3.org/2005/Atom"\nxmlns:thr="http://purl.org/syndication/thread/1.0"><title\ntype="html">f:&#34;yuzhao@google.com&#34; AND s:MGLRU - search results</title><link\nrel="alternate"\ntype="text/html"\nhref="https://lore.kernel.org/all/?q=f:%22yuzhao@google.com%22+AND+s:MGLRU"/><link\nrel="self"\nhref="https://lore.kernel.org/all/?q=f:%22yuzhao@google.com%22+AND+s:MGLRU&amp;x=A"/><id>urn:uuid:q</id><updated>2026-12-24T00:00:00Z</updated>`+entries+'</feed>';
+test('public-inbox search Atom, bare </feed> page past the end, and 404 no-results page',async()=>{
+ const pages={0:piFeed(piEntry(1,'[PATCH v9 01/14] mm: x &#38; y')+piEntry(2,'Re: [PATCH v9 01/14] mm: x')),2:'</feed>'};
+ globalThis.fetch=async input=>{let u=new URL(input),o=Number(u.searchParams.get('o')||0),q=u.searchParams.get('q');if(q==='nothing')return new Response('<html><head><title>nothing - search results</title></head><body><pre>\n[No results found]</pre><hr></body></html>',{status:404,headers:{'content-type':'text/html; charset=UTF-8'}});return new Response(pages[o],{headers:{'content-type':'application/atom+xml'}})};
+ let first=await A.search('all','pi',0,{fresh:true});assert.equal(first.entryCount,2);assert.deepEqual(first.hits.map(h=>[h.id,h.subject,h.from,h.email]),[['m1@google.com','[PATCH v9 01/14] mm: x & y','Yu Zhao','yuzhao@google.com'],['m2@google.com','Re: [PATCH v9 01/14] mm: x','Yu Zhao','yuzhao@google.com']]);assert.equal(first.next,null);
+ assert.deepEqual(await A.search('all','pi',2,{fresh:true}),{hits:[],next:null,entryCount:0});
+ assert.deepEqual(await A.search('all','nothing',0,{fresh:true}),{hits:[],next:null,entryCount:0});
+ globalThis.fetch=async()=>new Response('<html><body>Not found</body></html>',{status:404,headers:{'content-type':'text/html'}});await assert.rejects(A.search('all','other 404',0,{fresh:true}),/HTTP 404/);
+});

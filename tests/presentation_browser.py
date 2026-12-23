@@ -18,7 +18,7 @@ for v in range(1,10):
 
 def atom(items):
     return '<feed xmlns="http://www.w3.org/2005/Atom">'+''.join(f'<entry><title>{escape(s)}</title><link href="{BASE}/all/{i}/"/><author><name>Test Author</name><email>test@example.org</email></author><updated>2026-12-15T12:00:00Z</updated></entry>' for i,s in items)+'</feed>'
-fixture={'seed':atom(covers[-1:]),'all':atom(covers[::-1]),'empty':atom([]),'threads':threads}
+fixture={'seed':atom(covers[-1:]),'all':atom(covers[::-1]),'empty':'</feed>','threads':threads}
 mock='const fixture='+json.dumps(fixture)+''';globalThis.fetch=async input=>{let u=new URL(input);if(u.searchParams.get('x')==='A'){let q=u.searchParams.get('q')||'';return new Response(u.searchParams.has('o')?fixture.empty:q==='MGLRU'?fixture.seed:fixture.all)}if(u.pathname.endsWith('/t.mbox.gz')){let id=decodeURIComponent(u.pathname.split('/')[2]);return new Response(Uint8Array.from(atob(fixture.threads[id]),c=>c.charCodeAt(0)))}throw Error('Unexpected request '+u.href)};'''
 reader=(P/'reader.js').read_text().replace('loc=new URL(location.href)','loc=new URL(globalThis.testurl)').replace('location.origin','loc.origin').replace("let css=document.createElement('link');css.rel='stylesheet';css.href=chrome.runtime.getURL('reader.css');","let css=document.createElement('style');css.textContent=globalThis.testcss;")
 with sync_playwright() as pw:

@@ -44,7 +44,11 @@ function atomStream(base,{maxEntries=10000}={}){
   else if(entry&&depth===3&&entry.author===1&&local(stack[2])==='author'&&(n==='name'||n==='email')&&!(n in entry)&&!field)field={key:n,depth:depth+1,text:''};
   if(empty){if(field&&field.depth===depth+1){entry[field.key]='';field=null}if(!depth)rootClosed=true;return}
   stack.push(name);if(stack.length>DEPTH_MAX)throw atomError()}
- function close(name,token){if(stack.at(-1)!==name||!/^<\/[\w.:-]+\s*>$/.test(token))throw atomError();let depth=stack.length;stack.pop();
+ function close(name,token){
+  // public-inbox emits its feed header with the first entry, so a page past the
+  // last result is a bare </feed>. Accept that, and only that, as an empty feed.
+  if(!stack.length&&!rootSeen&&local(name)==='feed'&&/^<\/[\w.:-]+\s*>$/.test(token)){rootSeen=rootClosed=true;return}
+  if(stack.at(-1)!==name||!/^<\/[\w.:-]+\s*>$/.test(token))throw atomError();let depth=stack.length;stack.pop();
   if(skip){if(depth===skip)skip=0;return}
   if(field&&field.depth===depth){entry[field.key]=field.text;field=null}
   if(depth===2&&entry){let link=entry.links.map(h=>parseLink(h,base)).find(Boolean);if(link)hits.push({...link,subject:entry.title||link.id,from:entry.name||'',email:entry.email||'',date:date(entry.updated||entry.published)});entry=null}
