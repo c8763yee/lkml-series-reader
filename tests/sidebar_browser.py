@@ -70,6 +70,15 @@ with sync_playwright() as pw:
     page.get_by_role('button', name='Collapse all', exact=True).click()
     expect(page.locator('details.patch[open]')).to_have_count(0)
 
+    for selector in ('.results > #toggleLeft', '.timeline > #toggleRight'):
+        toggle = page.locator(selector)
+        expect(toggle).to_be_visible()
+        toggle.click()
+        expect(toggle).to_be_visible()
+        expect(toggle).to_have_attribute('aria-expanded', 'false')
+        toggle.click()
+        expect(toggle).to_have_attribute('aria-expanded', 'true')
+
     # Buttons and keyboard shortcuts.
     wide = main.evaluate('e=>e.getBoundingClientRect().width')
     expect(results).to_be_visible(); expect(timeline).to_be_visible()
@@ -102,7 +111,7 @@ with sync_playwright() as pw:
     page.keyboard.press('[')
     cols = page.locator('#shell').evaluate('e=>getComputedStyle(e).gridTemplateColumns.split(" ").length')
     assert cols == 1, cols
-    assert abs(page.locator('#timeline').evaluate('e=>e.getBoundingClientRect().left') - page.locator('#main').evaluate('e=>e.getBoundingClientRect().left')) < 2
+    assert abs(page.locator('aside.timeline').evaluate('e=>e.getBoundingClientRect().left') - page.locator('#main').evaluate('e=>e.getBoundingClientRect().left')) < 2
 
     page.keyboard.press('Escape')
     expect(page.locator('#lore-series-launcher')).to_be_visible()

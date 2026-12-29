@@ -19,7 +19,7 @@ A dependency-free Chromium Manifest V3 extension that turns [lore.kernel.org](ht
 - Reconstruct nested replies using `Message-ID`, `In-Reply-To` and `References`; deduplicate messages and identify missing patch indices.
 - Discover revisions using Change-Id, explicit history links, sender/subject queries and conservative title-similarity heuristics, including some renamed series.
 - Navigate known versions in a scrollable timeline with collapsible change summaries.
-- Show or hide the search-results sidebar and the revision timeline with header buttons or the `[`, `]` and `\` keys.
+- Show or hide the search-results sidebar and the revision timeline with buttons inside each sidebar or the `[`, `]` and `\` keys.
 - Read unified diffs with C-family lexical highlighting, review trailers, nested email quotes and limited Markdown-like formatting.
 - Compare versions by normalized patch subject; open the original mail, download thread mbox or copy a b4 command.
 - Muted slate dark theme by default, optional light theme, local caching and a native-browser verification recovery workflow.
@@ -55,7 +55,7 @@ Author matches the mail's `From` header, so a patch sent on someone's behalf is 
 
 ### Sidebars and keyboard shortcuts
 
-**⟨ Results** and **Timeline ⟩** in the header show or hide the left (search results) and right (revision timeline) sidebars. Keyboard: `[` toggles the left sidebar, `]` the right sidebar, `\` hides or restores both, and `Esc` closes the filter panel if it is open, otherwise returns to the original page. Shortcuts are ignored while typing in a text field, during IME composition, and with Ctrl/Alt/Meta (AltGr is allowed for layouts that need it). The choice is stored in site-local storage.
+**Results** and **Timeline** at the top of their respective sidebars show or hide the left (search results) and right (revision timeline) sidebars. Keyboard: `[` toggles the left sidebar, `]` the right sidebar, `\` hides or restores both, and `Esc` closes the filter panel if it is open, otherwise returns to the original page. Shortcuts are ignored while typing in a text field, during IME composition, and with Ctrl/Alt/Meta (AltGr is allowed for layouts that need it). The choice is stored in site-local storage.
 
 Collapsed patches, replies and comparison rows are rendered when opened, so the browser's find-in-page only searches expanded messages; use **Expand all** first to search a whole revision.
 

@@ -41,13 +41,23 @@
 /* Verification keeps the request paused until the user returns. */
 .notice .verification-link{display:inline-block;margin:4px 10px 4px 0;color:var(--accent);font-weight:650;text-decoration:underline}.notice button{margin:4px 6px 4px 0;padding:5px 9px}
 
-/* v0.1.8 — collapsible sidebars: buttons, [ / ] / \ shortcuts. Hidden panes leave the grid. */
-.sidebar-toggle{font-size:12px;padding:6px 9px;color:var(--muted)}.sidebar-toggle.on{color:var(--accent);border-color:var(--selection-border,var(--accent))}
-.shell.no-left>.results,.shell.no-right>.timeline{display:none!important}
-.shell.no-left{grid-template-columns:minmax(0,1fr) var(--timeline-width)}.shell.no-right{grid-template-columns:var(--results-width) minmax(0,1fr)}.shell.no-left.no-right{grid-template-columns:minmax(0,1fr)}
-@media(max-width:1150px){.shell.no-left,.shell.no-left.no-right{grid-template-columns:minmax(0,1fr)}.shell.no-left>.timeline{grid-column:1}.shell.no-right{grid-template-columns:var(--results-width) minmax(0,1fr)}}
-@media(max-width:1050px){.shell.no-right{grid-template-columns:var(--results-width) minmax(0,1fr)}}
-@media(max-width:700px){.sidebar-toggle{padding:5px 7px}}
+/* Keep each toggle outside the content it hides. */
+.sidebar-toggle{display:block;font-size:12px;padding:6px 9px;color:var(--muted)}
+.sidebar-toggle.on{margin-bottom:12px;color:var(--accent);border-color:var(--selection-border,var(--accent))}
+.results .sidebar-toggle{margin-left:auto}
+.sidebar-toggle::before{content:"+ "}
+.sidebar-toggle.on::before{content:"− "}
+.no-left #resultsPane,.no-right #timeline{display:none}
+.no-left>.results,.no-right>.timeline{padding:6px;scrollbar-gutter:auto}
+@media(min-width:1151px){
+ .shell.no-left{--results-width:46px}
+ .shell.no-right{--timeline-width:46px}
+ .sidebar-toggle[aria-expanded=false]{writing-mode:vertical-rl}
+}
+@media(max-width:1150px){
+ .shell.no-left{grid-template-columns:minmax(0,1fr)}
+ .shell.no-left>.timeline{grid-column:1}
+}
 /* Advanced search panel, anchored to the search box. */
 /* Fixed minimum: the extra button must not widen the header or wrap it earlier. */
 .search{position:relative;min-width:370px}@media(max-width:700px){.search{min-width:0}}#filterToggle{white-space:nowrap}#filterToggle.on{color:var(--accent);border-color:var(--accent)}
