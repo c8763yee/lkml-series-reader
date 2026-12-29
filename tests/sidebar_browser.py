@@ -70,15 +70,24 @@ with sync_playwright() as pw:
     page.get_by_role('button', name='Collapse all', exact=True).click()
     expect(page.locator('details.patch[open]')).to_have_count(0)
 
-    for selector in ('.results > #toggleLeft', '.timeline > #toggleRight'):
+    page.set_viewport_size({'width': 1152, 'height': 900})
+    for selector, heading in (('.results > #toggleLeft', '.sidehead .eyebrow'),
+                              ('.timeline > #toggleRight', '.timeline h3 span:first-child')):
         toggle = page.locator(selector)
         expect(toggle).to_be_visible()
+        button = toggle.bounding_box()
+        title = page.locator(heading).bounding_box()
+        assert abs(button['y'] + button['height']/2 - title['y'] - title['height']/2) < 2
+        arrow = "e=>getComputedStyle(e,'::before').transform"
+        expanded = toggle.evaluate(arrow)
         toggle.click()
+        assert toggle.evaluate(arrow) != expanded
         expect(toggle).to_be_visible()
         expect(toggle).to_have_attribute('aria-expanded', 'false')
         toggle.click()
         expect(toggle).to_have_attribute('aria-expanded', 'true')
 
+    page.set_viewport_size({'width': 1500, 'height': 900})
     # Buttons and keyboard shortcuts.
     wide = main.evaluate('e=>e.getBoundingClientRect().width')
     expect(results).to_be_visible(); expect(timeline).to_be_visible()

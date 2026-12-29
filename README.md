@@ -55,7 +55,7 @@ Author matches the mail's `From` header, so a patch sent on someone's behalf is 
 
 ### Sidebars and keyboard shortcuts
 
-**Results** and **Timeline** at the top of their respective sidebars show or hide the left (search results) and right (revision timeline) sidebars. Keyboard: `[` toggles the left sidebar, `]` the right sidebar, `\` hides or restores both, and `Esc` closes the filter panel if it is open, otherwise returns to the original page. Shortcuts are ignored while typing in a text field, during IME composition, and with Ctrl/Alt/Meta (AltGr is allowed for layouts that need it). The choice is stored in site-local storage.
+Use the arrow beside **Search results** or **Revision timeline** to collapse or reopen that sidebar. Keyboard: `[` toggles the left sidebar, `]` the right sidebar, `\` hides or restores both, and `Esc` closes the filter panel if it is open, otherwise returns to the original page. Shortcuts are ignored while typing in a text field, during IME composition, and with Ctrl/Alt/Meta (AltGr is allowed for layouts that need it). The choice is stored in site-local storage.
 
 Collapsed patches, replies and comparison rows are rendered when opened, so the browser's find-in-page only searches expanded messages; use **Expand all** first to search a whole revision.
 
